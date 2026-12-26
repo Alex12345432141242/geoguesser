@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17-alpine
+    ports:
+      - "127.0.0.1:5432:5432"
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-geoguesser}
+      POSTGRES_USER: ${POSTGRES_USER:-geoguesser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"], interval: 5s, timeout: 5s, retries: 10}
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: {POSTGRES_HOST: db, DEBUG: "0"}
+    volumes: [media_data:/app/media, static_data:/app/staticfiles]
+    depends_on: {db: {condition: service_healthy}}
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ["80:80"]
+    volumes: ["./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro", "static_data:/static:ro", "media_data:/media:ro"]
+    depends_on: [web]
+volumes: {postgres_data: {}, media_data: {}, static_data: {}}
