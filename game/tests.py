@@ -89,6 +89,15 @@ class GameFlowTests(TestCase):
     def test_warmup_closes_after_main_start(self):
         r=self.client.get('/play/warmup/')
         self.assertRedirects(r,'/play/main/')
+    def test_winter_decoration_and_ranking_render(self):
+        home=self.client.get('/')
+        self.assertContains(home,'class="winter-tree"')
+        self.assertContains(home,'class="tree-snow"')
+        ranking=self.client.get('/leaderboard/')
+        self.assertContains(ranking,'rank-1')
+        self.assertContains(ranking,'fa-crown')
+        self.assertContains(self.client.get('/profile/'),'profile-avatar')
+
     def test_avatar_can_be_changed_from_profile_page(self):
         self.client.post('/profile/',{'name':'Alex New','avatar':image_upload('face.jpg')})
         self.player.refresh_from_db(); profile=PlayerProfile.objects.get(user=self.player)
